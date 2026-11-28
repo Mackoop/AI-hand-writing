@@ -1,0 +1,12 @@
+# Ustawienia aplikacji. Zmiany z ekranu "Ustawienia" trafiają do configs/local.yaml
+# (plik lokalny, nie jest wersjonowany) i nadpisują wartości poniżej.
+paths:
+  data_dir: data              # baza SQLite, profile, skany, glify
+  outputs_dir: outputs        # katalog eksportu PNG/PDF
+  logs_dir: logs
+  cache_dir: .cache
+
+ui:
+  last_profile: null
+  preview_max_width: 900
+  star_acknowledged: false    # true = nie pokazuj prośby o gwiazdkę przy starcie

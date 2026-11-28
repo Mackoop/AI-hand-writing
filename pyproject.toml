@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-hand-writing"
+version = "1.0.0"
+description = "Notes in your own handwriting: letters (glyphs) + Markdown + LaTeX → PNG/PDF. Runs locally."
+readme = "README.md"
+license-files = ["LICENSE.md"]
+requires-python = ">=3.10"
+license = "PolyForm-Noncommercial-1.0.0"
+authors = [{ name = "Mackoop" }]
+keywords = ["handwriting", "glyphs", "latex", "markdown", "notes", "streamlit", "polish"]
+classifiers = [
+    "Natural Language :: Polish",
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Education",
+]
+# Permissively licensed dependencies only (MIT/BSD/Apache/PSF/MPL) — see AGENTS.md.
+dependencies = [
+    "numpy>=1.24,<2.3",
+    "pillow>=10.0",
+    "opencv-python-headless>=4.8",
+    "pypdfium2>=4.30",
+    "matplotlib>=3.8,<4",
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+    "streamlit>=1.40",
+    "tqdm>=4.66",
+]
+
+[project.urls]
+Repository = "https://github.com/Mackoop/AI-hand-writing"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-timeout>=2.3", "ruff>=0.6"]
+ocr = ["pytesseract>=0.3.10"]
+# Line text recognition with Claude (sends line images to the Anthropic API; off by default).
+claude = ["anthropic>=1.8"]
+all = ["ai-hand-writing[dev,ocr,claude]"]
+
+[project.scripts]
+handwriting = "handwriting.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["handwriting*"]
+
+[tool.setuptools.package-data]
+handwriting = ["**/*.json", "**/*.yaml", "**/*.md", "**/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: test trwa dłużej (kilkanaście sekund lub więcej)",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::FutureWarning",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]  # long Polish UI messages; line-length is a guideline

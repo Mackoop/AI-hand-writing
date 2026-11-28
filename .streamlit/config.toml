@@ -1,0 +1,11 @@
+# Ustawienia serwera Streamlit dla AI-hand-writing (także przy `streamlit run handwriting/app/main.py`).
+[browser]
+gatherUsageStats = false      # żadnej telemetrii — aplikacja działa lokalnie
+
+[server]
+address = "127.0.0.1"         # dostęp tylko z tego komputera
+headless = true               # bez pytania o e-mail przy pierwszym uruchomieniu; przeglądarkę otwiera `handwriting app`
+maxUploadSize = 500           # MB — duże PDF-y ze skanami
+
+[theme]
+base = "light"

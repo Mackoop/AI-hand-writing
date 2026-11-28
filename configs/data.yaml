@@ -1,0 +1,30 @@
+# Przygotowanie danych: python -m handwriting.cli prepare --config configs/data.yaml
+profile: moje_pismo           # id lub nazwa profilu (musi istnieć)
+inputs:                       # pliki PDF/PNG/JPG lub foldery
+  - data/inbox
+kind: auto                    # auto (wykrywa arkusze pisma) | notes | template_sheet
+
+import:
+  pdf_dpi: 300                # rozdzielczość renderowania stron PDF
+  recursive: true             # przeszukuj podfoldery
+  max_file_size_mb: 300
+
+preprocessing:
+  auto_orient: true           # EXIF + wykrywanie obrotu o 90°
+  rotation: 0                 # dodatkowy ręczny obrót: 0 | 90 | 180 | 270
+  deskew: true                # prostowanie niewielkiego pochylenia
+  max_skew_deg: 8.0
+  perspective: auto           # auto | off — korekta perspektywy zdjęć kartki
+  normalize_contrast: true    # wyrównanie oświetlenia i kontrastu
+  denoise: true
+  denoise_strength: 5
+  remove_ruled_lines: false   # usuwanie linii zeszytu (chroni kreski ułamkowe, minusy, podkreślenia)
+  ruled_line_mode: horizontal # horizontal (w linie) | grid (w kratkę)
+  detect_text_area: true
+
+segmentation:
+  min_line_height_px: 10
+  line_padding_px: 6
+  min_component_area: 8
+  split_words: true           # podział linii na słowa (ocena: oryginał vs generacja)
+  word_gap_factor: 0.45       # próg przerwy między słowami względem wysokości litery x

@@ -1,0 +1,61 @@
+# Domyślne parametry generowania notatek:
+#   python -m handwriting.cli generate --profile moje_pismo --input examples/notatka.md --out outputs/notatka.pdf
+profile: null
+seed: 1234
+
+page:
+  size: A4                    # A4 | A5 | custom
+  width_mm: 210               # używane dla size: custom
+  height_mm: 297
+  orientation: portrait       # portrait | landscape
+  dpi: 200                    # 300 = jakość do druku, 150-200 = podgląd/tablet
+  margin_top_mm: 20
+  margin_bottom_mm: 18
+  margin_left_mm: 22
+  margin_right_mm: 15
+  line_height_mm: 8.0         # odstęp między liniami bazowymi (zeszyt w linie: ~8 mm)
+  x_height_mm: 2.4            # wielkość pisma (wysokość małej litery x)
+  line_spacing: 1.0           # interlinia (mnożnik wysokości linii)
+  max_text_width_mm: null
+  paper: white                # white | lined | grid
+  paper_color: "#fdfcf8"
+  ink_color: "#1b2a6b"
+  line_color: "#a8c3dc"
+  grid_size_mm: 5.0
+  margin_line: false
+  margin_line_color: "#e28c8c"
+  paragraph_spacing: 0.5      # dodatkowy odstęp po akapicie (w liniach)
+  list_indent_mm: 6.0
+  star_footer: true           # stopka na każdej stronie: skąd jest notatka + prośba o gwiazdkę na GitHubie
+
+variation:                    # kontrolowana, niewielka naturalna zmienność
+  enabled: true                 # wyłącza wszystkie efekty naraz
+  # każdy efekt ma własny przełącznik (*_on) i siłę; wyłączony efekt zachowuje ustawioną siłę
+  slant_on: true                # pochylenie liter
+  slant_jitter_deg: 1.5
+  size_on: true                 # wielkość liter
+  size_jitter: 0.03
+  letter_spacing_on: true       # odstępy między literami
+  letter_spacing_jitter: 0.12
+  vertical_on: true             # drgania pionowe liter (× x-height)
+  vertical_jitter: 0.03
+  warp_on: true                 # odkształcenie kształtu liter (siła: glyph.elastic_warp)
+  word_spacing_on: true         # odstępy między słowami
+  word_spacing_jitter: 0.15
+  baseline_drift_on: true       # falowanie linii bazowej
+  baseline_drift_mm: 0.5
+  line_angle_on: true           # pochylenie wierszy
+  line_angle_deg: 0.35
+  line_end_raggedness_on: true  # nierówne końce wierszy
+  line_end_raggedness_mm: 6.0
+
+glyph:
+  missing_glyph_policy: font  # font (czcionka + ostrzeżenie) | placeholder | skip | error
+  compose_diacritics: true    # ą, ę, ł... z litery bazowej + dorysowany znak (z ostrzeżeniem)
+  letter_spacing: 0.14
+  word_spacing: 0.8
+  fallback_font: null
+  harmonize: true             # ujednolić bibliotekę przed składaniem (linia bazowa, skala, grubość, odstające warianty)
+  stroke_normalization: 0.8   # 0 = grubość kreski jak w skanie, 1 = pełne ujednolicenie
+  elastic_warp: 0.035         # siła odkształcenia liter (× x-height); przełącznik: variation.warp_on
+  ink_texture: 0.1            # nierównomierne nasycenie tuszu, 0 = jednolity kolor

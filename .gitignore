@@ -1,0 +1,28 @@
+# Python / environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Your data — private (letters, scans, database). Never commit it.
+/data/
+/configs/local.yaml
+.streamlit/secrets.toml
+
+# Outputs and working files
+/outputs/
+/logs/
+/.cache/
+/tmp/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

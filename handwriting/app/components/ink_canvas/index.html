@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <style>
+    :root { --ink:#142c3d; --paper:#fffdf6; --rule:#c9dff0; --accent:#ec6b43; --muted:#61717b;
+      --guide-cap:#b3cadc; --guide-x:#7fa6c6; --guide-base:#4f86b3; --guide-desc:#b3cadc; --guide-band:rgba(201,223,240,.32); }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { margin:0; background:transparent; color:var(--ink); font-family:"Avenir Next","Trebuchet MS",sans-serif; }
+    .shell { border:1px solid #d8d6ca; border-radius:18px; overflow:hidden; background:var(--paper); box-shadow:0 8px 24px rgba(20,44,61,.08); }
+    .toolbar { min-height:54px; padding:8px 10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; border-bottom:1px solid #e8e4d8; background:#f8f5ec; }
+    button,.pencil { min-height:38px; border:1px solid #cfcbbf; background:#fff; color:var(--ink); border-radius:11px; padding:7px 13px; font:700 13px/1 "Avenir Next","Trebuchet MS",sans-serif; cursor:pointer; }
+    button:active { transform:translateY(1px); }
+    button.primary { margin-left:auto; background:var(--accent); border-color:var(--accent); color:white; padding-inline:19px; }
+    button:disabled { opacity:.45; cursor:default; }
+    .pencil { display:flex; align-items:center; gap:7px; font-weight:600; color:var(--muted); }
+    .pencil input { width:17px; height:17px; accent-color:var(--accent); }
+    .weight { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:12px; }
+    .weight input { width:80px; accent-color:var(--accent); }
+    .stage { position:relative; width:100%; background:var(--paper); }
+    canvas { display:block; width:100%; touch-action:none; cursor:crosshair; }
+    .hint { position:absolute; inset:14px auto auto 16px; color:#9aa1a2; font-size:13px; pointer-events:none; transition:opacity .2s; }
+    .legend { display:flex; flex-wrap:wrap; gap:4px 16px; padding:7px 14px; font-size:12px; color:var(--muted); border-top:1px solid #ece8dc; background:#fbf9f2; }
+    .legend span { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+    .legend i { width:26px; border-top:1px solid; }
+    .legend .cap { border-top-color:var(--guide-cap); }
+    .legend .xline { border-top:1px dashed var(--guide-x); }
+    .legend .base { border-top:2px solid var(--guide-base); }
+    .legend .desc { border-top:2px dotted var(--guide-desc); }
+    .status { min-height:28px; padding:6px 14px 7px; font-size:12px; color:var(--muted); border-top:1px solid #ece8dc; }
+    @media(max-width:600px){ .toolbar{gap:6px}.weight span{display:none} button,.pencil{padding-inline:10px} }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="toolbar">
+      <button id="undo" type="button">↶ Cofnij</button>
+      <button id="clear" type="button">Wyczyść</button>
+      <label class="weight"><span>Grubość</span><input id="weight" type="range" min="2" max="8" step=".5" value="3.5"></label>
+      <label class="pencil" title="Rysuje tylko rysik (np. Apple Pencil) — dłoń oparta o ekran jest ignorowana"><input id="pencilOnly" type="checkbox"> tylko rysik</label>
+      <button id="save" class="primary" type="button">Zapisz i dalej →</button>
+    </div>
+    <div class="stage"><canvas id="canvas"></canvas><div id="hint" class="hint">Napisz tutaj…</div></div>
+    <div class="legend" aria-label="Linie pomocnicze">
+      <span><i class="cap"></i>góra wielkiej litery</span>
+      <span><i class="xline"></i>góra małej litery</span>
+      <span><i class="base"></i>dół małej litery</span>
+      <span><i class="desc"></i>dół liter g, y, j</span>
+    </div>
+    <div id="status" class="status">Rysuj rysikiem, palcem albo myszką. Rysik zapisuje też nacisk.</div>
+  </div>
+<script>
+(() => {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d', { alpha:false });
+  const hint = document.getElementById('hint');
+  const status = document.getElementById('status');
+  const save = document.getElementById('save');
+  const undo = document.getElementById('undo');
+  const clear = document.getElementById('clear');
+  const weight = document.getElementById('weight');
+  const pencilOnly = document.getElementById('pencilOnly');
+  const pencilOnlyStorageKey = 'handwriting:studio:pencil-only';
+  let args = {height:330,lineCount:3,xHeight:24,cells:0,saveLabel:'Zapisz i dalej →',hintText:'Napisz tutaj…'};
+  let strokes = [], active = null, activePointerId = null, startedAt = null;
+  let cssW = 0, cssH = 330, dpr = 1, pointCount = 0, lastPenEventAt = 0;
+  let pendingInk = [], renderHandle = null, uiDirty = true;
+
+  const send = (type, extra={}) => window.parent.postMessage({isStreamlitMessage:true,type,...extra}, '*');
+  const setHeight = () => send('streamlit:setFrameHeight', {height:document.documentElement.scrollHeight});
+  const ready = () => send('streamlit:componentReady', {apiVersion:1});
+  const pressureWidth = (p, base) => base * (.68 + .70 * Math.max(.05, p || .5));
+  const preventDrawingDefault = event => { if(event.cancelable) event.preventDefault(); };
+  // Four-line ruling in x-height units, matching the letter proportions the models assume.
+  const GUIDE = {cap:1.6, descender:0.7, rowGap:0.9};
+  const guideColor = name => getComputedStyle(document.documentElement).getPropertyValue(`--guide-${name}`).trim();
+
+  // Default: stylus-only (palm rejection) on touch screens such as an iPad; a mouse or trackpad must draw.
+  const touchFirst=(()=>{try{return matchMedia('(pointer: coarse)').matches;}catch{return false;}})();
+  try{
+    const savedPencilOnly=localStorage.getItem(pencilOnlyStorageKey);
+    pencilOnly.checked=savedPencilOnly===null?touchFirst:savedPencilOnly==='true';
+  }catch{
+    pencilOnly.checked=touchFirst;
+  }
+  pencilOnly.addEventListener('change',()=>{
+    try{localStorage.setItem(pencilOnlyStorageKey,String(pencilOnly.checked));}catch{}
+  });
+
+  // Safari also emits Touch Events and may otherwise start selection, callout or
+  // handwriting gestures. Native non-passive listeners can reliably cancel them.
+  for(const type of ['touchstart','touchmove','selectstart','contextmenu','dragstart']){
+    canvas.addEventListener(type,preventDrawingDefault,{passive:false});
+  }
+
+  function strokeSamples(event){
+    const samples=event.getCoalescedEvents?.() ?? [];
+    return samples.length>0?samples:[event];
+  }
+
+  function guideRows(){
+    const lines=Math.max(1,args.lineCount||3), slot=cssH/lines, span=GUIDE.cap+GUIDE.descender;
+    // Keep the requested writing size; shrink only when the rows would not fit the canvas.
+    const xh=Math.min(Number(args.xHeight)||24,slot/(span+GUIDE.rowGap));
+    const y=value=>Math.round(value)+.5;
+    return Array.from({length:lines},(_,i)=>{
+      const baseline=slot*i+(slot-span*xh)/2+GUIDE.cap*xh;
+      return {cap:y(baseline-GUIDE.cap*xh),xLine:y(baseline-xh),baseline:y(baseline),descender:y(baseline+GUIDE.descender*xh)};
+    });
+  }
+  // Glyph mode: vertical cells, one character variant per cell.
+  function cellCount(){return Math.max(0,Math.floor(Number(args.cells)||0));}
+  function guideLine(y,color,width,dash){
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cssW,y);ctx.stroke();
+  }
+  function paper(){
+    ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#fffdf6'; ctx.fillRect(0,0,cssW,cssH);
+    for(const row of guideRows()){
+      ctx.fillStyle=guideColor('band');ctx.fillRect(0,row.xLine,cssW,row.baseline-row.xLine);
+      guideLine(row.cap,guideColor('cap'),1,[]);
+      guideLine(row.xLine,guideColor('x'),1,[7,5]);
+      guideLine(row.baseline,guideColor('base'),1.6,[]);
+      guideLine(row.descender,guideColor('desc'),1.4,[1.5,4]);
+    }
+    const cells=cellCount();
+    if(cells>1){
+      ctx.strokeStyle='#d9b9a8';ctx.lineWidth=1.2;ctx.setLineDash([6,6]);
+      for(let i=1;i<cells;i++){const x=Math.round(cssW*i/cells)+.5;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,cssH);ctx.stroke();}
+      ctx.setLineDash([]);ctx.fillStyle='#c4b5a8';ctx.font='600 12px "Avenir Next","Trebuchet MS",sans-serif';
+      ctx.textAlign='right';
+      for(let i=0;i<cells;i++)ctx.fillText(String(i+1),cssW*(i+1)/cells-8,cssH-8);
+      ctx.textAlign='left';
+    }else{
+      ctx.setLineDash([]);ctx.strokeStyle='#efb2a1';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(36,0);ctx.lineTo(36,cssH);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawInk(ink,target=ctx){
+    if(!ink.length)return;
+    target.save();target.setTransform(dpr,0,0,dpr,0,0);target.strokeStyle='#142c3d';target.fillStyle='#142c3d';target.lineCap='round';target.lineJoin='round';
+    for(const item of ink){
+      if(item.kind==='dot'){
+        const radius=pressureWidth(item.point.p,item.stroke.width)/2;
+        target.beginPath();target.arc(item.point.x,item.point.y,radius,0,Math.PI*2);target.fill();
+      }else{
+        target.lineWidth=pressureWidth((item.from.p+item.to.p)/2,item.stroke.width);
+        target.beginPath();target.moveTo(item.from.x,item.from.y);target.lineTo(item.to.x,item.to.y);target.stroke();
+      }
+    }
+    target.restore();
+  }
+  function strokeInk(){
+    const ink=[];
+    for(const stroke of strokes){
+      if(stroke.points.length===1)ink.push({kind:'dot',point:stroke.points[0],stroke});
+      for(let i=1;i<stroke.points.length;i++)ink.push({kind:'segment',from:stroke.points[i-1],to:stroke.points[i],stroke});
+    }
+    return ink;
+  }
+  // The saved sample holds only the handwriting: guide lines would end up in the training images.
+  function inkOnlyImage(){
+    const out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;
+    const outCtx=out.getContext('2d',{alpha:false});
+    outCtx.fillStyle='#ffffff';outCtx.fillRect(0,0,out.width,out.height);
+    drawInk(strokeInk(),outCtx);
+    return out.toDataURL('image/png');
+  }
+
+  function renderFrame(){
+    renderHandle=null;
+    const ink=pendingInk;pendingInk=[];
+    drawInk(ink);
+    if(uiDirty){uiDirty=false;update();}
+    if(pendingInk.length||uiDirty)requestRender();
+  }
+  function requestRender(){
+    if(renderHandle===null)renderHandle=requestAnimationFrame(renderFrame);
+  }
+  function flushRender(){
+    if(renderHandle!==null){cancelAnimationFrame(renderHandle);renderHandle=null;}
+    renderFrame();
+  }
+  function markUiDirty(){uiDirty=true;requestRender();}
+  function queueDot(point,stroke){pendingInk.push({kind:'dot',point,stroke});}
+  function queueSegment(from,to,stroke){pendingInk.push({kind:'segment',from,to,stroke});}
+
+  function redraw(){
+    if(renderHandle!==null){cancelAnimationFrame(renderHandle);renderHandle=null;}
+    pendingInk=[];paper();
+    drawInk(strokeInk());hint.style.opacity=strokes.length?'0':'1';uiDirty=false;update();
+  }
+  function resize(){
+    const rect=canvas.parentElement.getBoundingClientRect(); const nw=Math.max(300,Math.floor(rect.width)); const nh=Math.max(220,Number(args.height)||330);
+    if(nw===cssW&&nh===cssH)return; cssW=nw;cssH=nh;dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(cssW*dpr);canvas.height=Math.round(cssH*dpr);canvas.style.height=cssH+'px';redraw();setHeight();
+  }
+  function point(event,rect){return{x:event.clientX-rect.left,y:event.clientY-rect.top,p:event.pressure>0?event.pressure:.5,t:Math.round(performance.now()-(startedAt||performance.now()))};}
+  function update(){save.disabled=pointCount===0;undo.disabled=strokes.length===0;clear.disabled=strokes.length===0;status.textContent=pointCount?`${strokes.length} pociągnięć · ${pointCount} punktów${strokes.some(s=>s.pointer==='pen')?' · Apple Pencil':''}`:'Rysuj rysikiem, palcem albo myszką. Rysik zapisuje też nacisk.';}
+
+  function discardActiveTouch(){
+    if(active?.pointer!=='touch')return;
+    if(strokes[strokes.length-1]===active){pointCount-=active.points.length;strokes.pop();}
+    active=null;activePointerId=null;redraw();
+  }
+  function appendSamples(event,includeLift=false){
+    if(!active||activePointerId!==event.pointerId)return;
+    const rect=canvas.getBoundingClientRect();
+    for(const sample of strokeSamples(event)){
+      const next=point(sample,rect),previous=active.points[active.points.length-1];
+      if(previous&&next.x===previous.x&&next.y===previous.y)continue;
+      if(includeLift&&sample.pressure===0&&previous)next.p=previous.p;
+      active.points.push(next);pointCount++;queueSegment(previous,next,active);
+    }
+    hint.style.opacity='0';markUiDirty();
+  }
+  canvas.addEventListener('pointerdown',event=>{
+    if(pencilOnly.checked&&event.pointerType!=='pen')return;
+    const now=performance.now();
+    if(event.pointerType==='touch'&&(active?.pointer==='pen'||now-lastPenEventAt<500)){preventDrawingDefault(event);return;}
+    if(event.pointerType==='pen'){
+      lastPenEventAt=now;
+      // A Pencil takes ownership when a palm/finger landed a moment earlier.
+      discardActiveTouch();
+    }else if(active){
+      return;
+    }
+    preventDrawingDefault(event);canvas.setPointerCapture(event.pointerId);if(startedAt===null)startedAt=now;
+    const first=point(event,canvas.getBoundingClientRect());
+    active={pointer:event.pointerType||'unknown',width:Number(weight.value),points:[first]};activePointerId=event.pointerId;
+    strokes.push(active);pointCount++;hint.style.opacity='0';queueDot(first,active);markUiDirty();
+  },{passive:false});
+  canvas.addEventListener('pointermove',event=>{
+    if(!active||activePointerId!==event.pointerId||!canvas.hasPointerCapture(event.pointerId))return;
+    preventDrawingDefault(event);if(event.pointerType==='pen')lastPenEventAt=performance.now();appendSamples(event);
+  },{passive:false});
+  const finish=event=>{
+    if(!active||activePointerId!==event.pointerId)return;
+    preventDrawingDefault(event);
+    if(event.type==='pointerup')appendSamples(event,true);
+    if(event.pointerType==='pen')lastPenEventAt=performance.now();
+    active=null;activePointerId=null;markUiDirty();
+  };
+  canvas.addEventListener('pointerup',finish,{passive:false});canvas.addEventListener('pointercancel',finish,{passive:false});canvas.addEventListener('lostpointercapture',finish);
+  undo.onclick=()=>{if(active)return;const removed=strokes.pop();if(removed)pointCount-=removed.points.length;redraw();};
+  clear.onclick=()=>{strokes=[];active=null;activePointerId=null;startedAt=null;pointCount=0;redraw();};
+  save.onclick=()=>{
+    if(!strokes.length)return;flushRender();save.disabled=true;status.textContent='Zapisywanie próbki…';
+    const payload={token:`${Date.now()}-${Math.random()}`,image:inkOnlyImage(),width:cssW,height:cssH,guides:guideRows(),cells:cellCount(),duration_ms:Math.round(performance.now()-(startedAt||performance.now())),pressure_used:strokes.some(s=>s.pointer==='pen'&&s.points.some(p=>p.p>0&&p.p<1)),strokes};
+    send('streamlit:setComponentValue',{value:payload,dataType:'json'});
+  };
+  window.addEventListener('message',event=>{
+    if(event.data?.type!=='streamlit:render')return;
+    const before=JSON.stringify(args);args={...args,...(event.data.args||{})};
+    save.textContent=args.saveLabel;hint.textContent=args.hintText;
+    resize();if(cssW&&before!==JSON.stringify(args))redraw();setHeight();
+  });
+  new ResizeObserver(resize).observe(canvas.parentElement);ready();resize();update();
+})();
+</script>
+</body>
+</html>
