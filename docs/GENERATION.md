@@ -100,13 +100,13 @@ compare “with” and “without” in one click (in the app: Notatka →
 
 | Switch | Strength (default) | Description |
 |---|---|---|
-| `slant_on` | `slant_jitter_deg` (`1.5`) | random deviation of letter slant |
-| `size_on` | `size_jitter` (`0.03`) | random change in character size |
+| `slant_on` | `slant_jitter_deg` (`0.5`) | random deviation of letter slant |
+| `size_on` | `size_jitter` (`0.02`) | random change in character size |
 | `letter_spacing_on` | `letter_spacing_jitter` (`0.12`) | random change in spacing between letters |
-| `vertical_on` | `vertical_jitter` (`0.03`) | vertical jitter of character position (relative to x-height) |
-| `warp_on` | `glyph.elastic_warp` (`0.035`) | subtle deformation of each letter's shape |
+| `vertical_on` | `vertical_jitter` (`0.024`) | vertical jitter of character position (relative to x-height) |
+| `warp_on` | `glyph.elastic_warp` (`0.035`) | subtle deformation of each letter's shape; **off by default**, because letters look bent |
 | `word_spacing_on` | `word_spacing_jitter` (`0.15`) | random change in spacing between words |
-| `baseline_drift_on` | `baseline_drift_mm` (`0.5`) | amplitude of the baseline “wave” |
+| `baseline_drift_on` | `baseline_drift_mm` (`0.45`) | amplitude of the baseline “wave” |
 | `line_angle_on` | `line_angle_deg` (`0.35`) | random tilt of the whole line |
 | `line_end_raggedness_on` | `line_end_raggedness_mm` (`6.0`) | irregular line ends when wrapping |
 
@@ -132,7 +132,7 @@ smoothly along a word, so letters don't “jump” independently.
 |---|---|---|
 | `harmonize` | `true` | before composing, tidies an in-memory copy of the library (nothing changes on disk): puts letters without descenders on the baseline, places punctuation and operators at the right height (period, colon, “!”, “?” and “…” on the line, comma slightly below it, hyphen, “+”, “=”, “→” at half letter height — in sheet cells such characters often “float”), matches the scale of glyphs cut from lines to sheet glyphs, reduces extreme size differences between x-height letters and skips outlier variants |
 | `stroke_normalization` | `0.8` | how strongly to even out stroke width towards the profile median (0 = as scanned) |
-| `elastic_warp` | `0.035` | strength of a subtle, smooth deformation of each letter (× x-height) — the same variant never looks like a copy; switch: `variation.warp_on` |
+| `elastic_warp` | `0.035` | strength of a subtle, smooth deformation of each letter (× x-height) — the same variant never looks like a copy; switch: `variation.warp_on` (off by default) |
 | `ink_texture` | `0.1` | uneven ink saturation (0 = uniform colour) |
 
 Outlier variants are, for example, a glyph cut automatically from a line that

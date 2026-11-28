@@ -32,18 +32,18 @@ variation:                    # kontrolowana, niewielka naturalna zmienność
   enabled: true                 # wyłącza wszystkie efekty naraz
   # każdy efekt ma własny przełącznik (*_on) i siłę; wyłączony efekt zachowuje ustawioną siłę
   slant_on: true                # pochylenie liter
-  slant_jitter_deg: 1.5
+  slant_jitter_deg: 0.5
   size_on: true                 # wielkość liter
-  size_jitter: 0.03
+  size_jitter: 0.02
   letter_spacing_on: true       # odstępy między literami
   letter_spacing_jitter: 0.12
   vertical_on: true             # drgania pionowe liter (× x-height)
-  vertical_jitter: 0.03
-  warp_on: true                 # odkształcenie kształtu liter (siła: glyph.elastic_warp)
+  vertical_jitter: 0.024
+  warp_on: false                # odkształcenie kształtu liter (siła: glyph.elastic_warp); włączone gnie litery
   word_spacing_on: true         # odstępy między słowami
   word_spacing_jitter: 0.15
   baseline_drift_on: true       # falowanie linii bazowej
-  baseline_drift_mm: 0.5
+  baseline_drift_mm: 0.45
   line_angle_on: true           # pochylenie wierszy
   line_angle_deg: 0.35
   line_end_raggedness_on: true  # nierówne końce wierszy

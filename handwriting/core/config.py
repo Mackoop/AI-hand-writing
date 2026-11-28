@@ -186,22 +186,22 @@ class VariationSettings(StrictModel):
 
     enabled: bool = True
     baseline_drift_on: bool = True
-    baseline_drift_mm: float = Field(0.5, ge=0.0, le=5.0)
+    baseline_drift_mm: float = Field(0.45, ge=0.0, le=5.0)
     line_angle_on: bool = True
     line_angle_deg: float = Field(0.35, ge=0.0, le=5.0)
     word_spacing_on: bool = True
     word_spacing_jitter: float = Field(0.15, ge=0.0, le=1.0)
     slant_on: bool = True
-    slant_jitter_deg: float = Field(1.5, ge=0.0, le=15.0)
+    slant_jitter_deg: float = Field(0.5, ge=0.0, le=15.0)
     size_on: bool = True
-    size_jitter: float = Field(0.03, ge=0.0, le=0.3)
+    size_jitter: float = Field(0.02, ge=0.0, le=0.3)
     letter_spacing_on: bool = True
     letter_spacing_jitter: float = Field(0.12, ge=0.0, le=1.0)
     line_end_raggedness_on: bool = True
     line_end_raggedness_mm: float = Field(6.0, ge=0.0, le=50.0)
     vertical_on: bool = True
-    vertical_jitter: float = Field(0.03, ge=0.0, le=0.3, description="Względem x-height.")
-    warp_on: bool = Field(True, description="Odkształcenie liter; siła w glyph.elastic_warp.")
+    vertical_jitter: float = Field(0.024, ge=0.0, le=0.3, description="Względem x-height.")
+    warp_on: bool = Field(False, description="Odkształcenie liter (siła: glyph.elastic_warp); domyślnie wyłączone.")
 
     def is_on(self, switch: str) -> bool:
         """Whether one effect (``<name>_on``) is active, taking the main switch into account."""

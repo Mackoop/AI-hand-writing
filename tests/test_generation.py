@@ -144,7 +144,7 @@ def _ink_bottom(variant: GlyphVariant) -> int:
 def test_variation_switches_zero_only_their_own_effect():
     settings = VariationSettings(slant_on=False, warp_on=False)
     active = settings.effective()
-    assert active.slant_jitter_deg == 0 and settings.slant_jitter_deg == 1.5  # the amount is kept for later
+    assert active.slant_jitter_deg == 0 and settings.slant_jitter_deg == 0.5  # the amount is kept for later
     assert active.size_jitter == settings.size_jitter and active.baseline_drift_mm == settings.baseline_drift_mm
     options = compose_options(GlyphRenderSettings(), settings)
     assert options.slant_jitter_deg == 0 and options.elastic_warp == 0 and options.size_jitter > 0

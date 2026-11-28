@@ -63,16 +63,16 @@ class ComposeOptions:
 
     letter_spacing: float = 0.14
     letter_spacing_jitter: float = 0.12
-    size_jitter: float = 0.03
-    slant_jitter_deg: float = 1.5
+    size_jitter: float = 0.02
+    slant_jitter_deg: float = 0.5
     base_slant_deg: float = 0.0
-    vertical_jitter: float = 0.03
+    vertical_jitter: float = 0.024
     missing_policy: str = "font"  # font | placeholder | skip | error
     compose_diacritics: bool = True
     fallback_font: str | None = None
     harmonize: bool = True
     stroke_normalization: float = 0.8
-    elastic_warp: float = 0.035
+    elastic_warp: float = 0.0  # off by default, like variation.warp_on
     ink_texture: float = 0.1
 
 

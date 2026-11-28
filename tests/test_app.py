@@ -188,12 +188,13 @@ def test_math_page_errors_are_readable(data_root):
 
 def test_math_page_shares_variation_switches_with_generator(data_root):
     at = choose(goto(open_app(), "Notatka"), "note_mode", "Pojedynczy wzór")
-    at.checkbox(key="var_warp_on").uncheck().run()
+    assert at.checkbox(key="var_warp_on").value is False  # letter warp is off by default
+    at.checkbox(key="var_warp_on").check().run()
     assert not at.exception and not errors(at), errors(at)
-    assert at.session_state["gen_config"]["variation"]["warp_on"] is False
+    assert at.session_state["gen_config"]["variation"]["warp_on"] is True
     assert at.image  # the formula is rendered with the changed settings
     choose(at, "note_mode", "Notatka")
-    assert at.checkbox(key="var_warp_on").value is False
+    assert at.checkbox(key="var_warp_on").value is True
 
 
 def test_settings_save(root):
