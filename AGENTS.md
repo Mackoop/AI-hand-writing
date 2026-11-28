@@ -95,6 +95,7 @@ CLI commands (`python -m handwriting.cli <command> --help` shows details):
 | Request | Where |
 |---|---|
 | “Install and run” | “Running” section, then http://127.0.0.1:8501; problems: `docs/TROUBLESHOOTING.md` |
+| “I don't want to install anything” | Point to the online version https://handwriting.aiegio.com (letters are stored on that server, not locally) |
 | “The letters look artificial” | `configs/generate.yaml` → `variation` and `glyph`; described in `docs/GENERATION.md` |
 | “Character X is missing” | `coverage`, then the “Pisz litery” screen or `sheet --only-missing` |
 | “Add a LaTeX symbol” | `handwriting/math/symbols.py` (+ `procedural.py` if drawn with strokes), test in `tests/test_math.py` |

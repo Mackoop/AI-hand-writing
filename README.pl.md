@@ -29,6 +29,9 @@ Pismo łączone (kursywa) wychodzi słabiej niż drukowane.
 
 ## Szybki start
 
+**Nie chcesz niczego instalować?** Swoje pismo możesz też stworzyć i generować notatki online na
+**https://handwriting.aiegio.com**. Kroki poniżej dotyczą wersji lokalnej.
+
 Potrzebujesz Pythona 3.10 lub nowszego ([python.org](https://www.python.org/downloads/)).
 
 **1. Pobierz projekt** — konto GitHub nie jest potrzebne:
@@ -106,7 +109,8 @@ Agent odpowiada w Twoim języku, także po polsku.
 
 - Twoje litery, skany i notatki zostają na Twoim komputerze, w `data/` i `outputs/`.
 - Te foldery są w `.gitignore` — nie wrzucaj ich do repozytorium ani do internetu.
-- Jedyny wyjątek, domyślnie wyłączony: rozpoznawanie tekstu skanów przez Claude
+- Wersja online (https://handwriting.aiegio.com) to osobna usługa: tam Twoje litery są przechowywane na jej serwerze.
+- W wersji lokalnej jedyny wyjątek, domyślnie wyłączony: rozpoznawanie tekstu skanów przez Claude
   (Ustawienia → „Rozpoznawanie pisma”). Wysyła tylko obrazy wskazanych linii.
 
 ## Dokumentacja (po angielsku)

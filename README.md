@@ -30,6 +30,9 @@ Cursive (joined-up) writing comes out worse than print.
 
 ## Quick start
 
+**Don't want to install anything?** Create your own handwriting and generate notes online at
+**https://handwriting.aiegio.com**. The steps below are for the local version.
+
 You need Python 3.10 or newer ([python.org](https://www.python.org/downloads/)).
 
 **1. Download the project** — no GitHub account needed:
@@ -108,7 +111,8 @@ them through [CLAUDE.md](CLAUDE.md)). You can simply ask the agent to
 
 - Your letters, scans and notes stay on your computer, in `data/` and `outputs/`.
 - These folders are in `.gitignore` — do not upload them to the repository or anywhere else.
-- The only exception, off by default: recognising text on scans with Claude
+- The online version (https://handwriting.aiegio.com) is a separate service: there your letters are stored on its server.
+- In the local version, the only exception, off by default: recognising text on scans with Claude
   (Ustawienia (Settings) → “Rozpoznawanie pisma”). It sends only the images of the selected lines.
 
 ## Documentation

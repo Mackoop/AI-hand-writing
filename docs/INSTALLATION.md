@@ -2,6 +2,8 @@
 
 Requires Python 3.10 or newer (tested on 3.10–3.12). No GPU, no PyTorch — installation takes a few minutes.
 
+Don't want to install anything? Use the online version: https://handwriting.aiegio.com.
+
 ## 1. Get the project
 
 No GitHub account needed.
